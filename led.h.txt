@@ -1,0 +1,23 @@
+#ifndef LED_H_
+#define LED_H_
+
+#include <stdint.h>
+
+#define LED_PIN   (1<<1)    // PF1
+#define GREEN       215,0,0
+#define RED         0,215,0
+#define BLUE        0,0,215
+#define YELLOW      215,215,0
+#define CYAN        215,0,215
+#define MAGENTA     0,215,215
+#define WHITE       215,215,215
+
+void GPIO_setup(void);
+void sendBit(uint8_t bit);
+void sendByte(uint8_t byte);
+void sendColor(uint8_t G, uint8_t R, uint8_t B);
+void resetWS2812(void);
+void ledPosition(uint8_t pos,uint8_t G, uint8_t R, uint8_t B);
+void ledall(uint8_t G, uint8_t R, uint8_t B);
+
+#endif

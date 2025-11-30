@@ -1,0 +1,89 @@
+#include <stdint.h>
+#include "tm4c123gh6pm.h"
+
+#define TPR        0x09
+#define SLAVEADDR  0x0C
+#define RUN        1
+#define START      (1<<1)
+#define STOP       (1<<2)
+#define ACK        (1<<3)
+
+void UART0_Init(void)
+{
+    SYSCTL_RCGCUART_R |= (1<<0);   // Enable UART0 clock
+    SYSCTL_RCGCGPIO_R |= (1<<0);   // Enable Port A clock
+
+    GPIO_PORTA_AFSEL_R |= (1<<0)|(1<<1);
+    GPIO_PORTA_PCTL_R = (GPIO_PORTA_PCTL_R & 0xFFFFFF00) | 0x00000011;
+    GPIO_PORTA_DEN_R |= (1<<0)|(1<<1);
+
+    UART0_CTL_R &= ~0x01;          // Disable UART0
+    UART0_IBRD_R = 104;            // 9600 baud (assuming 16 MHz clock)
+    UART0_FBRD_R = 11;
+    UART0_LCRH_R = 0x60;           // 8-bit, no parity, 1 stop bit
+    UART0_CTL_R = 0x301;           // Enable RXE, TXE, UARTEN
+}
+
+void UART0_Write(char data)
+{
+    while (UART0_FR_R & 0x20);     // Wait while TX FIFO is full
+    UART0_DR_R = data;
+}
+
+void I2C0_Init(void)
+{
+    SYSCTL_RCGCI2C_R |= 0x01;   // I2C0 clock
+    SYSCTL_RCGCGPIO_R |= 0x02;  // Port B clock
+
+    GPIO_PORTB_AFSEL_R |= 0x0C;          // PB2,PB3 alternate function
+    GPIO_PORTB_PCTL_R &= ~0x0000FF00;
+    GPIO_PORTB_PCTL_R |=  0x00003300;    // I2C0 SCL/SDA
+    GPIO_PORTB_DEN_R  |= 0x0C;           // Enable PB2,PB3
+    GPIO_PORTB_ODR_R  |= 0x08;           // PB3=SDA open drain
+    GPIO_PORTB_PUR_R  |= 0x0C;           // pull-up resistors
+
+    I2C0_MCR_R = 0x10;                    // Master mode
+    I2C0_MTPR_R = TPR;                    // 100kHz
+}
+
+void I2C0_transmit(uint8_t cmd,uint8_t data)
+{
+    I2C0_MSA_R = (SLAVEADDR << 1);
+    I2C0_MDR_R = data;
+    I2C0_MCS_R = cmd;
+    while(I2C0_MCS_R & 1);
+}
+
+void I2C0_recieve(uint8_t *rx)
+{
+    I2C0_MSA_R = (SLAVEADDR << 1) | 1;
+    I2C0_MCS_R = START|RUN|ACK;
+    while(I2C0_MCS_R & 1);
+    volatile uint8_t i;
+    for(i=0;i<3;i++)
+    {
+        I2C0_MCS_R = RUN|ACK;
+        while(I2C0_MCS_R & 1);
+        rx[i] = I2C0_MDR_R;
+    }
+    I2C0_MCS_R = RUN|STOP;
+    while(I2C0_MCS_R & 1);
+    rx[3] = I2C0_MDR_R;
+}
+
+void main(void)
+{
+    uint8_t rx[4];
+    I2C0_Init();
+    volatile int i;
+    while(1)
+    {
+        I2C0_transmit(START|RUN,0x36);
+        I2C0_MSA_R = (SLAVEADDR << 1) | 1;
+        I2C0_MCS_R = START|RUN|STOP;
+        while(I2C0_MCS_R & 1);
+        I2C0_transmit(START|RUN,0x46);
+        I2C0_recieve(rx);
+        for(i=0;i<5000;i++);
+    }
+}
