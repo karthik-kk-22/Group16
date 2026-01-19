@@ -1,0 +1,8 @@
+This project implements an embedded GPS-based direction finding system that guides a user toward a target location using real-time positioning and heading estimation. The system parses GPS coordinates, determines true north using a digital compass, computes the bearing to a target, and displays the direction using a 360° LED ring.
+The system consists of the following blocks:
+-> TI Tiva C Series MCU – Core controller for data processing and control logic
+-> GPS Module – Provides real-time latitude and longitude (NMEA format)
+-> Digital Compass (Magnetometer) – Determines device orientation with respect to true north
+-> Microcontroller – Performs coordinate parsing, bearing calculation, and control logic
+-> LED Ring (16 LEDs) – Acts as a visual compass indicating direction toward the target
+The target location is selected using an initial color code, after which the LED ring shows the direction to the destination.
